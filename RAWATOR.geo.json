@@ -30,5 +30,750 @@
     "meta": {
         "engine": "IKI1UC-GEO",
         "updated": "2026-08-26"
-    }
+    },
+    "tmp": {
+        "regel": "81 Plaetze beste Repo-Bezuege, leer UNKNOWN, keiner erfunden",
+        "ableitung_8_zu_9": {
+            "kern_8x8": 64,
+            "rand_9": 17,
+            "gesamt": 81
+        },
+        "mcfly": {
+            "formel": "pos=(schritt*37)%81+1",
+            "vor_zurueck": true
+        },
+        "dornroeschen": "Platz schlaeft bis realer Bezug ihn weckt",
+        "entkorrektor": "Vektor [pos,bezug,DA/UNKNOWN,real]"
+    },
+    "slots": [
+        {
+            "pos": 1,
+            "x": 0,
+            "y": 0,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 2,
+            "x": 1,
+            "y": 0,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 3,
+            "x": 2,
+            "y": 0,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 4,
+            "x": 3,
+            "y": 0,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 5,
+            "x": 4,
+            "y": 0,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 6,
+            "x": 5,
+            "y": 0,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 7,
+            "x": 6,
+            "y": 0,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 8,
+            "x": 7,
+            "y": 0,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 9,
+            "x": 8,
+            "y": 0,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 10,
+            "x": 0,
+            "y": 1,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 11,
+            "x": 1,
+            "y": 1,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 12,
+            "x": 2,
+            "y": 1,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 13,
+            "x": 3,
+            "y": 1,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 14,
+            "x": 4,
+            "y": 1,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 15,
+            "x": 5,
+            "y": 1,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 16,
+            "x": 6,
+            "y": 1,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 17,
+            "x": 7,
+            "y": 1,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 18,
+            "x": 8,
+            "y": 1,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 19,
+            "x": 0,
+            "y": 2,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 20,
+            "x": 1,
+            "y": 2,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 21,
+            "x": 2,
+            "y": 2,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 22,
+            "x": 3,
+            "y": 2,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 23,
+            "x": 4,
+            "y": 2,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 24,
+            "x": 5,
+            "y": 2,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 25,
+            "x": 6,
+            "y": 2,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 26,
+            "x": 7,
+            "y": 2,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 27,
+            "x": 8,
+            "y": 2,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 28,
+            "x": 0,
+            "y": 3,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 29,
+            "x": 1,
+            "y": 3,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 30,
+            "x": 2,
+            "y": 3,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 31,
+            "x": 3,
+            "y": 3,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 32,
+            "x": 4,
+            "y": 3,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 33,
+            "x": 5,
+            "y": 3,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 34,
+            "x": 6,
+            "y": 3,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 35,
+            "x": 7,
+            "y": 3,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 36,
+            "x": 8,
+            "y": 3,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 37,
+            "x": 0,
+            "y": 4,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 38,
+            "x": 1,
+            "y": 4,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 39,
+            "x": 2,
+            "y": 4,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 40,
+            "x": 3,
+            "y": 4,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 41,
+            "x": 4,
+            "y": 4,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 42,
+            "x": 5,
+            "y": 4,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 43,
+            "x": 6,
+            "y": 4,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 44,
+            "x": 7,
+            "y": 4,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 45,
+            "x": 8,
+            "y": 4,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 46,
+            "x": 0,
+            "y": 5,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 47,
+            "x": 1,
+            "y": 5,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 48,
+            "x": 2,
+            "y": 5,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 49,
+            "x": 3,
+            "y": 5,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 50,
+            "x": 4,
+            "y": 5,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 51,
+            "x": 5,
+            "y": 5,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 52,
+            "x": 6,
+            "y": 5,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 53,
+            "x": 7,
+            "y": 5,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 54,
+            "x": 8,
+            "y": 5,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 55,
+            "x": 0,
+            "y": 6,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 56,
+            "x": 1,
+            "y": 6,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 57,
+            "x": 2,
+            "y": 6,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 58,
+            "x": 3,
+            "y": 6,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 59,
+            "x": 4,
+            "y": 6,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 60,
+            "x": 5,
+            "y": 6,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 61,
+            "x": 6,
+            "y": 6,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 62,
+            "x": 7,
+            "y": 6,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 63,
+            "x": 8,
+            "y": 6,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 64,
+            "x": 0,
+            "y": 7,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 65,
+            "x": 1,
+            "y": 7,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 66,
+            "x": 2,
+            "y": 7,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 67,
+            "x": 3,
+            "y": 7,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 68,
+            "x": 4,
+            "y": 7,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 69,
+            "x": 5,
+            "y": 7,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 70,
+            "x": 6,
+            "y": 7,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 71,
+            "x": 7,
+            "y": 7,
+            "schicht": "8-kern",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 72,
+            "x": 8,
+            "y": 7,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 73,
+            "x": 0,
+            "y": 8,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 74,
+            "x": 1,
+            "y": 8,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 75,
+            "x": 2,
+            "y": 8,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 76,
+            "x": 3,
+            "y": 8,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 77,
+            "x": 4,
+            "y": 8,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 78,
+            "x": 5,
+            "y": 8,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 79,
+            "x": 6,
+            "y": 8,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 80,
+            "x": 7,
+            "y": 8,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        },
+        {
+            "pos": 81,
+            "x": 8,
+            "y": 8,
+            "schicht": "9-rand",
+            "bezug": null,
+            "zustand": "SCHLAEFT",
+            "waehlbar": true
+        }
+    ]
 }
