@@ -1,1 +1,24 @@
-
+<!doctype html><html lang="de"><meta charset="utf-8">
+<title>RAWATOR · Loch Spiegel Mover</title>
+<style>body{background:#04060a;color:#e6efe8;font:14px monospace;padding:16px}
+button{background:#0b1018;color:#35e6ff;border:1px solid #1f2a38;padding:10px;font:inherit;cursor:pointer}
+pre{background:#000;color:#9ee7ff;padding:10px;white-space:pre-wrap}</style>
+<h1>🕳️ )u( RAWATOR</h1>
+<p>RAM CPU GPU → durch Loch → GPU CPU RAM · Horizont MITTE 41</p>
+<button onclick="rein()">REIN ↓</button>
+<button onclick="raus()">RAUS ↑ nur Zeuge</button>
+<pre id="out">r81 AUSSEN · for )u(</pre>
+<script src=".f.e.l.d./loch.js"></script>
+<script src=".c.e.l.l.e./spiegel.js"></script>
+<script src=".f.i.g.u.r./mover.js"></script>
+<script>
+// verwundern: Loch zieht, Spiegel dreht, Mover läuft
+let r=81; const out=document.getElementById("out");
+function zeig(){ const z=zone(r), s=seite(r);
+  const namen = r>41 ? ["RAM","CPU","GPU"] : durch(["RAM","CPU","GPU"]);
+  out.textContent=`r${r} ${z} · ${s}\n${namen.join(" ")}\n`+
+    [move.takt(r),move.bild(r),move.linie(r)].join("\n"); }
+function rein(){ r=Math.max(0,r-9); zeig(); }
+function raus(){ r=Math.min(81,r+9); zeig(); }
+zeig();
+</script></html>
