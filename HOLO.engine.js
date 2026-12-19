@@ -1,57 +1,25 @@
-// ============================================================
-// HOLO · Engine · RAWATOR 81 Erweiterung (Optimiert)
-// ============================================================
-
+// HOLO.engine.neu.js — entkorrigiert, API gleich: init / update / get
 import { HOLO_ROOM } from "./HOLO.room.js";
-
-export const HOLO_ENGINE = {
-
-    // ─────────────────────────────────────────────────────────
-    // 1. HOLO‑Frames erzeugen
-    // ─────────────────────────────────────────────────────────
-    init() {
-        HOLO_ROOM.frames = [];
-
-        for (let i = 1; i <= 81; i++) {
-            HOLO_ROOM.frames.push({
-                id: `HOLO-${i}`,
-                vital: 0,
-                pulse: 0,
-                aura: 0,
-                kraft: 0
-            });
-        }
-
-        console.log("HOLO → 81 Frames erzeugt");
-    },
-
-    // ─────────────────────────────────────────────────────────
-    // 2. HOLO‑Frames aktualisieren (mit stabilen Axiomen)
-    // ─────────────────────────────────────────────────────────
-    update(data) {
-        // data = { vital, mana, aura, kraft }
-
-        HOLO_ROOM.vital = data.vital;
-        HOLO_ROOM.pulse = data.mana;
-        HOLO_ROOM.aura = data.aura;
-        HOLO_ROOM.kraft = data.kraft;
-        HOLO_ROOM.updated = Date.now();
-
-        // 81 Frames synchron aktualisieren
-        HOLO_ROOM.frames.forEach((f) => {
-            f.vital = data.vital * (0.95 + Math.random() * 0.1);
-            f.pulse = data.mana * (0.9 + Math.random() * 0.2);
-            f.aura = data.aura * (0.85 + Math.random() * 0.15);
-            f.kraft = data.kraft * (0.9 + Math.random() * 0.3);
-        });
-
-        console.log("HOLO → Frames aktualisiert");
-    },
-
-    // ─────────────────────────────────────────────────────────
-    // 3. HOLO‑Raum abrufen
-    // ─────────────────────────────────────────────────────────
-    get() {
-        return HOLO_ROOM;
-    }
+const zahl=(x)=>Number.isFinite(+x)?+x:0;              // kein NaN ins System
+const jitter=(i,spanne)=>1-spanne/2+((i*37)%100)/100*spanne; // fest statt Zufall, wiederholbar
+export const HOLO_ENGINE={
+  init(){
+    HOLO_ROOM.frames=Array.from({length:81},(_,k)=>({
+      id:`HOLO-${k+1}`,vital:0,pulse:0,aura:0,kraft:0}));
+    return HOLO_ROOM.frames.length;                   // 81, pruefbar statt nur console.log
+  },
+  update(data={}){
+    if(!Array.isArray(HOLO_ROOM.frames)||HOLO_ROOM.frames.length!==81) this.init();
+    const vital=zahl(data.vital), pulse=zahl(data.mana ?? data.pulse),
+          aura=zahl(data.aura), kraft=zahl(data.kraft);
+    Object.assign(HOLO_ROOM,{vital,pulse,aura,kraft,updated:Date.now()});
+    HOLO_ROOM.frames.forEach((f,i)=>{
+      f.vital=vital*jitter(i,0.10);
+      f.pulse=pulse*jitter(i,0.20);
+      f.aura =aura *jitter(i,0.15);
+      f.kraft=kraft*jitter(i,0.30);
+    });
+    return HOLO_ROOM;
+  },
+  get(){ return HOLO_ROOM; }
 };
