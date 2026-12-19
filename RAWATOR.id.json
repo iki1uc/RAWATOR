@@ -24,11 +24,103 @@
     },
     "respo": {
         "active": true,
-        "channels": ["RESPO", "WHIRL", "WinUAE"]
+        "channels": [
+            "RESPO",
+            "WHIRL",
+            "WinUAE"
+        ]
     },
     "meta": {
         "created": "2026-08-26",
         "author": "iki1uc",
         "engine": "IKI1UC-SYS3-6-9"
-    }
+    },
+    "license": {
+        "name": "NC Eye Brain Open",
+        "seeu": "sehen und lernen, nicht klau",
+        "open": "lesen, lernen, mitmachen",
+        "nicht": [
+            "kopieren",
+            "klonen",
+            "forken",
+            "verbreiten",
+            "verkaufen"
+        ],
+        "darf": [
+            "iki1uc",
+            "wieimmer",
+            "namentlich genannte Partner"
+        ]
+    },
+    "geo": {
+        "datei": "RAWATOR.geo.json",
+        "grid": "9x9",
+        "frames": 81,
+        "tmp_slots": 81,
+        "ableitung_8_zu_9": {
+            "kern_8x8": 64,
+            "rand_9": 17
+        },
+        "mcfly": "pos=(schritt*37)%81+1, vor und zurueck",
+        "dornroeschen": "slot schlaeft bis realer Bezug weckt",
+        "datei_code": "geo.tmp.neu.js"
+    },
+    "form": [
+        "circle",
+        "ring",
+        "bogen",
+        "konstellation",
+        "pipeline",
+        "pumpe",
+        "pipe",
+        "fire/ice"
+    ],
+    "engine_reihenfolge": [
+        "mana",
+        "aura",
+        "zen",
+        "kraft"
+    ],
+    "holo": {
+        "engine": "HOLO.engine.js",
+        "room": "HOLO.room.js",
+        "frames": 81,
+        "mana_wird": "pulse"
+    },
+    "koerper": {
+        "datei_achsen": "h.b.t.js",
+        "datei_gegenteile": "q.d.f.js",
+        "zeichen": ")(",
+        "achsen": [
+            "H",
+            "B",
+            "T"
+        ],
+        "gegenteile": [
+            "q",
+            "d",
+            "f"
+        ],
+        "paarungen": [
+            "qbd",
+            "dqb"
+        ],
+        "editArt": [
+            "a",
+            "b"
+        ],
+        "fModus": [
+            "k",
+            "doppelt"
+        ]
+    },
+    "entkorrektor": "Vektor [pos,bezug,DA/UNKNOWN,real], falsch bleibt Zeuge",
+    "minister": "sagt nur FEST oder WACKELT, bewegt nichts",
+    "regeln": [
+        "ADD nie DELETE",
+        "UNKNOWN bleibt UNKNOWN",
+        "Name=Funktion=Pos",
+        "erst den Namen im Gebrauch, dann andere",
+        "1 Klick = 1 Schritt"
+    ]
 }
