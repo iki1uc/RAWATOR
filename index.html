@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1°K → 729°K · NC SC QC COMMANDER · Mini-App</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f0c;color:#d8e8dc;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:12px}
+h1{font-size:16px;color:#ffd11a;margin:0 0 4px}
+.sub{color:#7f9a86;font-size:12px;margin-bottom:10px}
+.wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+canvas{background:#050806;border:2px solid #ffd11a;border-radius:6px;max-width:100%;height:auto}
+.panel{flex:1;min-width:280px;max-width:520px}
+.box{border:1px solid #26382b;border-radius:6px;padding:8px;margin-bottom:8px;background:#0f1612}
+.big{font-size:34px;color:#ffd11a;font-weight:bold}
+button{background:#162119;color:#d8e8dc;border:1px solid #35503b;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;margin:2px}
+button:hover:not(:disabled){border-color:#ffd11a}
+button:disabled{opacity:.4;cursor:not-allowed}
+#one{font-size:22px;padding:14px 22px;border-color:#ffd11a;color:#ffd11a}
+.bar{height:12px;border:1px solid #54e28a;border-radius:6px;overflow:hidden;margin:6px 0}
+.bar>i{display:block;height:100%;background:#54e28a;width:0}
+.role{display:flex;gap:8px}.role b{min-width:78px;color:#35e6ff}
+#log{max-height:150px;overflow:auto;font-size:12px;color:#9fb8a5}
+#tests div{font-size:12px}
+.ok{color:#54e28a}.bad{color:#ff5470}.halt{color:#ffd11a}.small{font-size:12px;color:#7f9a86}
+</style>
+</head>
+<body>
+<h1>1°K → 729°K · Mini-App</h1>
+<div class="sub">1°K = 1 Grad Klarheit · 729 = 9×9×9 · 1°K (Start) + Atom + Element + Lauf = 729°K (Alles sagbar) · HALT = ZIEL · ADD, nie DELETE</div>
+
+<div class="wrap">
+  <div>
+    <canvas id="cv" width="378" height="378"></canvas>
+    <div class="small">27 × 27 = 729 Zellen. Jede Zelle = genau 1°K. Der Atom-Punkt läuft Zeile für Zeile.</div>
+  </div>
+  <div class="panel">
+    <div class="box">
+      <div class="big"><span id="k">0</span>°K.</div>
+      <div class="bar"><i id="bar"></i></div>
+      <div id="phase" class="small"></div>
+      <button id="one">+1°K.</button>
+      <div class="small">Jeder Klick = +1°K. Leertaste geht auch.</div>
+    </div>
+
+    <div class="box">
+      <div class="role"><b>NC</b><span id="nc"></span></div>
+      <div class="role"><b>SC</b><span id="sc"></span></div>
+      <div class="role"><b>QC</b><span id="qc"></span></div>
+      <div class="role"><b>GPU</b><span id="gpu"></span></div>
+      <div class="role"><b>COMMANDER</b><span id="cmd">du</span></div>
+    </div>
+
+    <div class="box">
+      <button id="start">Start</button><button id="stopp">Stopp</button>
+      <button id="weiter">Weiter</button><button id="just">Justieren</button>
+      <div class="small">Start/Weiter: Atom läuft automatisch, je Takt genau +1°K. Justieren: Takt <span id="takt"></span> ms.</div>
+    </div>
+
+    <div class="box">
+      <button id="reset">RESET (Log bleibt, ALT bleibt ZEUGE)</button>
+      <button id="exp">JSON exportieren</button>
+      <button id="prf">Prüfen</button>
+      <div class="small">Log: <span id="logn">0</span> Einträge (nur anhängen) · Zeugen: <span id="zn">0</span></div>
+      <div id="log"></div>
+    </div>
+    <div class="box" id="tests"><div class="small">Tests noch nicht gelaufen.</div></div>
+    <div class="small">Hinweis: „GPU“ heißt hier nur Bewegung: der Atom-Punkt gleitet im Browser-Canvas. Es wird keine echte Grafikkarte gesteuert. Die Phasen-Grenzen 243 / 486 / 728 sind eine Wahl dieser Seite (729 ÷ 3), nicht aus dem Text abgeleitet.</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+//<LOGIC
+const ZIEL = 729, SIDE = 27;
+const TAKT = [500, 150, 40];
+function now(){ return new Date().toISOString(); }
+function addLog(S, type, msg){ S.log.push({timestamp: now(), type, message: msg}); }
+function newState(){ return { k:0, klick:0, auto:0, mode:"STOPP", takt:0, cmd:"—", log:[], zeuge:[] }; }
+function phase(k){
+  if(!Number.isInteger(k) || k < 0 || k > ZIEL) return "UNBEKANNT";
+  if(k === 0) return "START";
+  if(k <= 243) return "ATOM";
+  if(k <= 486) return "ELEMENT";
+  if(k <= 728) return "LAUF";
+  return "HALT";
+}
+function pos(k){ // k = 1..729 → Zelle (Schlangenlinie)
+  const i = k - 1, row = Math.floor(i / SIDE);
+  let col = i % SIDE; if(row % 2) col = SIDE - 1 - col;
+  return {x: col, y: row};
+}
+function step(S, quelle){
+  if(S.k >= ZIEL){ addLog(S, "BLOCKIERT", "HALT · LAUF BLOCKIERT · ZIEL ERREICHT (kein Schritt über 729)"); return false; }
+  S.k++;
+  if(quelle === "klick") S.klick++; else S.auto++;
+  if(S.k === ZIEL){ S.mode = "HALT"; addLog(S, "HALT", "729°K erreicht · ALLES SAGBAR · HALT = ZIEL"); }
+  else if(S.k === 1) addLog(S, "START", "1°K · Start");
+  else if(phase(S.k) !== phase(S.k - 1)) addLog(S, "PHASE", S.k + "°K · Phase " + phase(S.k));
+  return true;
+}
+function command(S, c){
+  S.cmd = c;
+  if(c === "Start"){
+    if(S.mode === "HALT") { addLog(S, "COMMANDER", "Start abgelehnt: HALT = ZIEL"); return false; }
+    S.mode = "LAUF"; addLog(S, "COMMANDER", "Start"); return true;
+  }
+  if(c === "Stopp"){
+    if(S.mode === "LAUF"){ S.mode = "STOPP"; addLog(S, "COMMANDER", "Stopp bei " + S.k + "°K"); return true; }
+    return false;
+  }
+  if(c === "Weiter"){
+    if(S.mode === "STOPP" && S.k > 0 && S.k < ZIEL){ S.mode = "LAUF"; addLog(S, "COMMANDER", "Weiter ab " + S.k + "°K"); return true; }
+    return false;
+  }
+  if(c === "Justieren"){ S.takt = (S.takt + 1) % TAKT.length; addLog(S, "COMMANDER", "Justieren · Takt " + TAKT[S.takt] + " ms"); return true; }
+  return false;
+}
+function qc(S){
+  const p = [];
+  if(typeof S.k !== "number" || typeof S.klick !== "number" || typeof S.auto !== "number")
+    return {status:"UNKNOWN", problems:["Zähler fehlen"]};
+  if(S.k < 0 || S.k > ZIEL) p.push("°K außerhalb 0–729");
+  if(S.k !== S.klick + S.auto) p.push("°K ≠ Klicks + Takte (" + S.k + " ≠ " + (S.klick + S.auto) + ")");
+  if(S.k === ZIEL && S.mode !== "HALT") p.push("729 ohne HALT");
+  if(S.mode === "HALT" && S.k !== ZIEL) p.push("HALT vor 729");
+  return {status: p.length ? "FAIL" : "PASS", problems: p};
+}
+function resetState(S){
+  if(S.k > 0) S.zeuge.push({type:"ALT_LAUF", k:S.k, klick:S.klick, auto:S.auto, timestamp: now()});
+  S.k = 0; S.klick = 0; S.auto = 0; S.mode = "STOPP"; S.cmd = "—";
+  addLog(S, "RESET", "RESET · Log bleibt · ALT bleibt ZEUGE");
+}
+
+function normalTests(){
+  const T = []; const add = (n, ok, d) => T.push({name:n, ok:!!ok, detail:d || ""});
+  add("9 × 9 × 9 = 729", 9 * 9 * 9 === ZIEL && SIDE * SIDE === ZIEL);
+  { const S = newState(); step(S, "klick");
+    add("1 Klick = genau 1°K", S.k === 1 && S.klick === 1 && S.auto === 0);
+    add("QC PASS nach 1 Klick", qc(S).status === "PASS"); }
+  { const S = newState(); let n = 0; for(let i = 0; i < 729; i++) if(step(S, "klick")) n++;
+    add("729 Klicks = 729°K, HALT", S.k === 729 && n === 729 && S.mode === "HALT" && qc(S).status === "PASS", "k=" + S.k);
+    const r = step(S, "klick");
+    add("730. Klick wird abgelehnt, bleibt 729", r === false && S.k === 729 && S.klick === 729); }
+  { const S = newState(); for(let i = 0; i < 100; i++) step(S, "klick"); for(let i = 0; i < 29; i++) step(S, "auto");
+    add("Klicks und Takte zählen zusammen (100 + 29 = 129)", S.k === 129 && S.klick === 100 && S.auto === 29 && qc(S).status === "PASS"); }
+  { const exp = {0:"START",1:"ATOM",243:"ATOM",244:"ELEMENT",486:"ELEMENT",487:"LAUF",728:"LAUF",729:"HALT"};
+    const bad = Object.keys(exp).filter(k => phase(+k) !== exp[k]);
+    add("Phasen-Grenzen 0/1/243/244/486/487/728/729", bad.length === 0, bad.join(",")); }
+  { const seen = new Set(); let inb = true;
+    for(let k = 1; k <= 729; k++){ const q = pos(k); seen.add(q.x + "," + q.y); if(q.x < 0 || q.x > 26 || q.y < 0 || q.y > 26) inb = false; }
+    add("729 Zellen, alle verschieden, alle im Feld", seen.size === 729 && inb);
+    const a = pos(27), b = pos(28);
+    add("Schlangenlinie: 27 und 28 liegen untereinander", a.x === 26 && b.x === 26 && b.y === a.y + 1); }
+  { const S = newState();
+    command(S, "Start"); add("Start → LAUF", S.mode === "LAUF");
+    command(S, "Stopp"); add("Stopp → STOPP", S.mode === "STOPP");
+    step(S, "auto"); command(S, "Weiter"); add("Weiter nach Stopp → LAUF", S.mode === "LAUF");
+    command(S, "Justieren"); add("Justieren: Takt wechselt 500 → 150", S.takt === 1 && TAKT[S.takt] === 150); }
+  { const S = newState(); for(let i = 0; i < 40; i++) step(S, "klick");
+    const n = S.log.length; resetState(S);
+    add("RESET: 0°K, Log wächst, ALT bleibt ZEUGE", S.k === 0 && S.log.length > n && S.zeuge.length === 1 && S.zeuge[0].k === 40); }
+  return T;
+}
+function negativeTests(){
+  const T = []; const add = (n, ok, d) => T.push({name:n, ok:!!ok, detail:d || ""});
+  { const S = newState(); step(S, "klick"); S.k = 5; add("kaputt: °K=5 bei 1 Schritt wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = 800; S.klick = 800; add("kaputt: °K=800 wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = -1; S.klick = -1; add("kaputt: °K=-1 wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = 729; S.klick = 729; S.mode = "LAUF"; add("kaputt: 729 ohne HALT wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = 10; S.klick = 10; S.mode = "HALT"; add("kaputt: HALT vor 729 wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); delete S.klick; add("fehlende Zähler = UNKNOWN, nicht FAIL und nicht PASS", qc(S).status === "UNKNOWN"); }
+  { const S = newState(); S.k = 729; S.klick = 729; S.mode = "HALT"; add("Start bei 729 abgelehnt", command(S, "Start") === false && S.mode === "HALT"); }
+  { const S = newState(); add("Weiter bei 0°K abgelehnt", command(S, "Weiter") === false && S.mode === "STOPP"); }
+  { const S = newState(); add("unbekannter Befehl abgelehnt", command(S, "Löschen") === false); }
+  { add("phase(730) und phase(-1) = UNBEKANNT", phase(730) === "UNBEKANNT" && phase(-1) === "UNBEKANNT" && phase(1.5) === "UNBEKANNT"); }
+  return T;
+}
+//LOGIC>
+
+// ===== UI =====
+let S = newState(), timer = null, gx = 0, gy = 0, gInit = false;
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), C = 14;
+const COL = {ATOM:"#35e6ff", ELEMENT:"#c77dff", LAUF:"#54e28a", HALT:"#ffd11a"};
+
+function ui(){
+  const p = phase(S.k), q = qc(S);
+  $("k").textContent = S.k;
+  $("bar").style.width = (S.k / ZIEL * 100) + "%";
+  $("phase").textContent = "Phase: " + p + " · 1°K → ATOM (bis 243) → ELEMENT (bis 486) → LAUF (bis 728) → 729°K HALT";
+  $("nc").textContent = "Ziel 729°K · noch " + (ZIEL - S.k) + " Schritte";
+  $("sc").textContent = p === "START" ? "wartet auf 1°K" : p;
+  const qe = $("qc"); qe.textContent = q.status + (q.problems.length ? " · " + q.problems.join("; ") : " · Zähler stimmen"); qe.className = q.status === "PASS" ? "ok" : q.status === "FAIL" ? "bad" : "halt";
+  $("gpu").textContent = S.k ? "Atom auf Zelle " + pos(S.k).x + "," + pos(S.k).y + " · Modus " + S.mode : "Atom ruht · Modus " + S.mode;
+  $("cmd").textContent = "du · letzter Befehl: " + S.cmd;
+  $("takt").textContent = TAKT[S.takt];
+  $("one").disabled = S.k >= ZIEL;
+  $("start").disabled = S.mode === "LAUF" || S.mode === "HALT";
+  $("stopp").disabled = S.mode !== "LAUF";
+  $("weiter").disabled = !(S.mode === "STOPP" && S.k > 0 && S.k < ZIEL);
+  $("logn").textContent = S.log.length; $("zn").textContent = S.zeuge.length;
+  const lg = $("log"); lg.innerHTML = "";
+  S.log.slice(-12).reverse().forEach(l => { const d = document.createElement("div"); d.textContent = l.timestamp.slice(11, 19) + " " + l.type + " · " + l.message; lg.appendChild(d); });
+}
+function frame(){
+  ctx.fillStyle = "#050806"; ctx.fillRect(0, 0, cv.width, cv.height);
+  for(let k = 1; k <= ZIEL; k++){
+    const q = pos(k);
+    if(k <= S.k){ ctx.fillStyle = COL[phase(k)] || "#888"; ctx.globalAlpha = 0.55; }
+    else { ctx.fillStyle = "#13201a"; ctx.globalAlpha = 1; }
+    ctx.fillRect(q.x * C + 1, q.y * C + 1, C - 2, C - 2);
+  }
+  ctx.globalAlpha = 1;
+  const t = S.k ? pos(S.k) : {x:0, y:0};
+  if(!gInit){ gx = t.x; gy = t.y; gInit = true; }
+  gx += (t.x - gx) * 0.25; gy += (t.y - gy) * 0.25;
+  if(S.k){
+    const r = C * (0.6 + 0.15 * Math.sin(Date.now() / 150));
+    ctx.fillStyle = "#ffd11a"; ctx.beginPath(); ctx.arc(gx * C + C / 2, gy * C + C / 2, r, 0, Math.PI * 2); ctx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+function tick(){
+  clearTimeout(timer);
+  if(S.mode !== "LAUF") return;
+  timer = setTimeout(() => { step(S, "auto"); ui(); tick(); }, TAKT[S.takt]);
+}
+function cmd(c){ command(S, c); ui(); tick(); }
+$("one").addEventListener("click", () => { step(S, "klick"); ui(); tick(); });
+$("start").addEventListener("click", () => cmd("Start"));
+$("stopp").addEventListener("click", () => cmd("Stopp"));
+$("weiter").addEventListener("click", () => cmd("Weiter"));
+$("just").addEventListener("click", () => cmd("Justieren"));
+document.addEventListener("keydown", e => {
+  if(e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target || {}; if(/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName || "")) return;
+  e.preventDefault(); step(S, "klick"); ui(); tick();
+});
+$("reset").addEventListener("click", () => { resetState(S); clearTimeout(timer); ui(); });
+$("exp").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({exported: now(), zeuge: S.zeuge, log: S.log}, null, 2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nc-729k-log.json"; a.click();
+  addLog(S, "EXPORT", "Log exportiert (" + S.log.length + " Einträge)"); ui();
+});
+$("prf").addEventListener("click", () => {
+  const N = normalTests(), X = negativeTests(), all = N.concat(X);
+  const bad = all.filter(t => !t.ok).length, box = $("tests"); box.innerHTML = "";
+  const h = document.createElement("div"); h.className = bad ? "bad" : "ok";
+  h.textContent = (bad ? "FAIL · " + bad + " rot" : "PASS") + " · " + N.length + " Normal + " + X.length + " Fehlschlag-Tests"; box.appendChild(h);
+  all.forEach(t => { const d = document.createElement("div"); d.className = t.ok ? "ok" : "bad"; d.textContent = (t.ok ? "✔ " : "✘ ") + t.name + (!t.ok && t.detail ? " — " + t.detail : ""); box.appendChild(d); });
+  addLog(S, "TEST", "Prüfen: " + (bad ? "FAIL " + bad : "PASS") + " (" + all.length + ")"); ui();
+});
+ui(); frame();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AN.KUNFT — BLITZ DONNER WIND ODIN AUFWIND</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f0c;color:#d8e8dc;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:12px}
+h1{font-size:16px;color:#ffd11a;margin:0 0 4px}
+.sub{color:#7f9a86;font-size:12px;margin-bottom:10px}
+.box{border:1px solid #26382b;border-radius:6px;padding:8px;margin-bottom:8px;background:#0f1612}
+.chain{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.step{border:1px solid #26382b;border-radius:6px;padding:8px;background:#0f1612;text-align:left;color:#5c705f;cursor:not-allowed;font:inherit}
+.step.done{border-color:#54e28a;color:#54e28a;cursor:default}
+.step.next{border-color:#ffd11a;color:#ffd11a;cursor:pointer;box-shadow:0 0 8px #ffd11a55}
+.step b{display:block;font-size:13px}
+.step small{color:inherit;opacity:.8}
+button{background:#162119;color:#d8e8dc;border:1px solid #35503b;border-radius:6px;padding:8px 10px;font:inherit;cursor:pointer;margin:2px}
+button:hover:not(:disabled){border-color:#ffd11a}
+button:disabled{opacity:.4;cursor:not-allowed}
+.bar{height:14px;border:1px solid #35e6ff;border-radius:7px;overflow:hidden;margin:6px 0}
+.bar>i{display:block;height:100%;background:#35e6ff;width:0}
+#anzeige{min-height:44px;color:#ffd11a}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.board{display:grid;grid-template-columns:repeat(8,34px);grid-template-rows:repeat(8,34px);border:2px solid #ffd11a;width:max-content}
+.sq{width:34px;height:34px;text-align:center;line-height:34px;font-size:20px;cursor:pointer;user-select:none}
+.sq.l{background:#1b2a20}.sq.d{background:#0e1812}
+.sq.mv{outline:2px solid #35e6ff;outline-offset:-3px}
+.sq.sel{outline:2px solid #ffd11a;outline-offset:-3px}
+#log{max-height:160px;overflow:auto;font-size:12px;color:#9fb8a5}
+#tests div{font-size:12px}
+.ok{color:#54e28a}.bad{color:#ff5470}.small{font-size:12px;color:#7f9a86}
+</style>
+</head>
+<body>
+<h1>AN.KUNFT — BLITZ · DONNER · WIND · ODIN · AUFWIND</h1>
+<div class="sub">Feste Klick-Kette: kein Schritt wird übersprungen · 1 Name = 1 Funktion = 1 Datei = 1 Pos · ALT bleibt ZEUGE · HALT = ZIEL</div>
+
+<div class="box">
+  <div class="chain" id="chain"></div>
+  <div class="small" id="fortschritt"></div>
+</div>
+
+<div class="box"><div class="small">Anzeige zum letzten Schritt</div><div id="anzeige">—</div></div>
+
+<div class="row">
+  <div class="box">
+    <div class="small">Brett · Klick auf eine Figur zeigt ihre Wege (leeres Brett, ohne Blockade). Ab Schritt 20 ALCHEMIE: Klick = umwandeln.</div>
+    <div class="board" id="board"></div>
+    <div id="alchinfo" class="small"></div>
+  </div>
+  <div class="box" style="flex:1;min-width:260px">
+    <div>FUEL <b id="fuelv">0</b>/100 · <span id="wach">TANKT</span></div>
+    <div class="bar"><i id="fuelbar"></i></div>
+    <button id="tank">TANKEN +20</button>
+    <button id="auf" disabled>AUFWACHEN · YA</button>
+    <div id="yainfo" class="small"></div>
+    <hr style="border-color:#26382b">
+    <button id="reset">RESET (Log bleibt, ALT bleibt ZEUGE)</button>
+    <button id="exp">JSON exportieren</button>
+    <button id="prf">Prüfen</button>
+    <div class="small">Log: <span id="logn">0</span> Einträge (nur anhängen) · Zeugen: <span id="zn">0</span></div>
+    <div id="log"></div>
+  </div>
+</div>
+
+<div class="box" id="tests"><div class="small">Tests noch nicht gelaufen.</div></div>
+
+<script>
+"use strict";
+//<LOGIC
+// ===== Gesetz =====
+const CLAMP = 40;
+function clamp(x){ return Math.min(x, CLAMP); }
+function stellen_3_hoch_n_approx(n){
+  if(!Number.isInteger(n) || n < 0) return {ok:false, why:"n muss ganze Zahl >= 0"};
+  return {ok:true, stellen: Math.floor(n * Math.log10(3)) + 1, garantie:false};
+}
+function same(neu, alt, gruppen){
+  for(const k of gruppen){
+    if(!Object.hasOwn(neu, k) || !Object.hasOwn(alt, k)) return false;
+    if(neu[k] !== alt[k]) return false;
+  }
+  return true;
+}
+
+// ===== ya_sein.js (unverändert übernommen) =====
+function YA_SEIN(sein){
+  const klein = Math.min(sein, 40);
+  return {
+    name: "YA_SEIN", sein: klein, allein_faehig: klein > 0, eigen_sein: true,
+    team_faehig: true, kollege_sein: true, braucht_kein_cocoon: true, alt_name_zeuge: "SEIN"
+  };
+}
+function TANKEN(fuel, maxFuel = 100){
+  if(fuel >= maxFuel) return { fuel: maxFuel, voll: true, status: "WACH" };
+  return { fuel, voll: false, status: "TANKT" };
+}
+function AUFWACHEN(fuel, maxFuel = 100){
+  const t = TANKEN(fuel, maxFuel);
+  if(t.voll) return { ...t, wach: true, sein: YA_SEIN(40), modus: "YA_SEIN", ruf: "YA" };
+  return { ...t, wach: false, modus: "TANKT" };
+}
+function TEAM_YA_SEIN(liste){
+  const alle = liste.map(s => YA_SEIN(s));
+  const ok = alle.every(s => s.allein_faehig);
+  return { alle, team: ok, art: ok ? "KOOP SEIN - unser KOLLOGA SEIN" : "KEIN TEAM",
+    regel: "Alt SEIN = ZEUGE. Neu YA_SEIN = lebt." };
+}
+
+// ===== Kette =====
+const STEPS = [
+  {id:"1",  ic:"⚡️", n:"BLI.TZ",       v:"sehen",      t:"der Funke, die Idee"},
+  {id:"2",  ic:"🌩️", n:"DON.NER",      v:"hören",      t:"Bestätigung: es ist echt"},
+  {id:"3",  ic:"🌬️", n:"WIND",         v:"fühlen",     t:"Wind trägt"},
+  {id:"4",  ic:"👁️", n:"ODIN",         v:"wissen",     t:"ein Auge geben um zu sehen, wie Nostradamus vorher sehen"},
+  {id:"5",  ic:"🌀", n:"AUFWIND",      v:"tragen",     t:"nicht schieben, tragen lassen"},
+  {id:"6",  ic:"🏗️", n:"BAU.EN",       v:"bauen",      t:"BAU.ER baut, klein bleiben, aber bauen"},
+  {id:"7",  ic:"📄", n:"SRC SCHLAGEN", v:"formen",     t:"src = Quelle, schlagen wie Metall, formen"},
+  {id:"8",  ic:"🌱", n:"ANPFLANZEN",   v:"pflanzen",   t:"nicht hinwerfen, pflanzen, Wurzeln geben"},
+  {id:"9",  ic:"⏳", n:"ABWARTEN",     v:"warten",     t:"nicht reißen, warten bis FUEL voll, warten bis es wächst"},
+  {id:"10", ic:"⚙️", n:"SET UP / LEITEN", v:"ordnen",  t:"Ordnung, 1 Name = 1 Funktion = 1 Datei = 1 Pos"},
+  {id:"11", ic:"▶️", n:"EXE",          v:"ausführen",  t:"nicht nur denken, laufen lassen"},
+  {id:"12", ic:"🧙", n:"HEXEN",        v:"können",     t:"nicht böse, hexen = können was andere nicht können, Form brechen wie Picasso"},
+  {id:"13", ic:"⚗️", n:"ALCHEMISIEREN",v:"wandeln",    t:"Alt zu Neu, ohne löschen, ALT bleibt ZEUGE. JA."},
+  {id:"13b",ic:"♟️", n:"BAU.ER",       v:"klein sein", t:"1 Schritt, SEIN_KLEIN. Tankt bis FUEL voll, wacht auf YA."},
+  {id:"14", ic:"♝", n:"LÄUFER",        v:"diagonal",   t:"sieht weit, geht um die Ecke"},
+  {id:"15", ic:"♜", n:"TURM",          v:"gerade",     t:"HALT, hält die Linie, HOME = HALT"},
+  {id:"16", ic:"♛", n:"DAME",          v:"führen",     t:"D, alle Richtungen, FÜHRUNG. Stärkste, weil sie alles kann, aber HALT bei 40 hält"},
+  {id:"17", ic:"♚", n:"HING / KÖNIG",  v:"Mitte",      t:"Mitte 41, darf nicht fallen"},
+  {id:"18", ic:"🎨", n:"PICASSO",      v:"Form brechen",t:"Nicht Foto, sondern Wahrheit hinter der Form"},
+  {id:"19", ic:"🔮", n:"NOSTRADAMUS",  v:"vorher sehen",t:"3 → 9 → 81 → 729"},
+  {id:"20", ic:"⚗️", n:"ALCHEMIE",     v:"umwandeln",  t:"Klick auf eine Figur auf dem Brett = umwandeln, ALT bleibt ZEUGE"},
+  {id:"21", ic:"🤝", n:"WIR",          v:"KOOP SEIN",  t:"unser KOLLOGA SEIN. Jeder kann allein sein, deshalb können wir Team sein"}
+];
+const ORDER = ["BAUER","LÄUFER","TURM","DAME","KÖNIG"];
+const SYM = {BAUER:"♟️", "LÄUFER":"♝", TURM:"♜", DAME:"♛", "KÖNIG":"♚"};
+function startFiguren(){
+  return [
+    {id:"f1", typ:"BAUER", x:1, y:6},
+    {id:"f2", typ:"LÄUFER", x:2, y:7},
+    {id:"f3", typ:"TURM", x:0, y:7},
+    {id:"f4", typ:"DAME", x:3, y:7},
+    {id:"f5", typ:"KÖNIG", x:4, y:7}
+  ];
+}
+function now(){ return new Date().toISOString(); }
+function addLog(S, type, msg){ S.log.push({timestamp: now(), type, message: msg}); }
+function newState(){ return { clicks:[], fuel:0, wach:false, ya:null, figuren:startFiguren(), log:[], zeuge:[] }; }
+function chainOk(clicks){
+  if(!Array.isArray(clicks) || clicks.length > STEPS.length) return false;
+  return clicks.every((v, i) => v === i);
+}
+function stepDone(S, id){ const i = STEPS.findIndex(s => s.id === id); return i >= 0 && S.clicks.includes(i); }
+function clickStep(S, i){
+  if(!Number.isInteger(i) || i < 0 || i >= STEPS.length) return {ok:false, why:"unbekannter Schritt"};
+  if(i < S.clicks.length) return {ok:false, why:"schon getan"};
+  if(i > S.clicks.length) return {ok:false, why:"übersprungen · Kette ist fest"};
+  S.clicks.push(i);
+  addLog(S, "SCHRITT", STEPS[i].ic + " " + STEPS[i].n + " — " + STEPS[i].v);
+  return {ok:true};
+}
+function reveal(id){
+  switch(id){
+    case "16": return "DAME: alle Richtungen — HALT bei " + CLAMP + ": clamp(729) = " + clamp(729);
+    case "17": return "KÖNIG: Mitte 41 — darf nicht fallen";
+    case "19": {
+      const ketten = [1,2,4,6].map(n => Math.pow(3, n)); // 3^1, 3^2, 3^4, 3^6 = 3, 9, 81, 729
+      const s = stellen_3_hoch_n_approx(81);
+      return "NOSTRADAMUS: " + ketten.join(" → ") + " · 3^81 hat ca. " + s.stellen + " Stellen (Näherung, ohne Garantie)";
+    }
+    case "20": return "ALCHEMIE offen: Klick auf eine Figur wandelt sie um, die alte bleibt ZEUGE";
+    case "21": { const t = TEAM_YA_SEIN([40,40,40]); return "WIR: " + t.art; }
+    case "9": return "ABWARTEN: FUEL jetzt tanken (+20 bis 100)";
+    default: return "";
+  }
+}
+function moves(typ, x, y){
+  const out = [], inb = (a, b) => a >= 0 && a < 8 && b >= 0 && b < 8;
+  const ray = (dx, dy) => { let a = x + dx, b = y + dy; while(inb(a, b)){ out.push([a, b]); a += dx; b += dy; } };
+  if(typ === "BAUER"){ if(inb(x, y - 1)) out.push([x, y - 1]); }
+  if(typ === "LÄUFER" || typ === "DAME"){ ray(1,1); ray(1,-1); ray(-1,1); ray(-1,-1); }
+  if(typ === "TURM" || typ === "DAME"){ ray(1,0); ray(-1,0); ray(0,1); ray(0,-1); }
+  if(typ === "KÖNIG"){ for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++) if((a || b) && inb(x + a, y + b)) out.push([x + a, y + b]); }
+  return out;
+}
+function alchemisiere(S, id){
+  if(!stepDone(S, "20")) return {ok:false, why:"ALCHEMIE (Schritt 20) noch nicht geklickt"};
+  const f = S.figuren.find(q => q.id === id);
+  if(!f) return {ok:false, why:"Figur unbekannt"};
+  const k = ORDER.indexOf(f.typ);
+  if(k < 0) return {ok:false, why:"Figurtyp unbekannt"};
+  if(k === ORDER.length - 1) return {ok:false, why:"KÖNIG fällt nicht, bleibt Mitte"};
+  const neu = ORDER[k + 1];
+  S.zeuge.push({type:"ALT", was:f.typ, to:neu, at:[f.x, f.y], id:f.id, timestamp: now()});
+  f.typ = neu;
+  addLog(S, "ALCHEMIE", "Figur " + f.id + ": " + S.zeuge[S.zeuge.length - 1].was + " → " + neu + " · ALT bleibt ZEUGE");
+  return {ok:true};
+}
+function tanken(S){
+  const r = TANKEN(Math.min(100, S.fuel + 20));
+  const vorher = S.fuel; S.fuel = r.fuel;
+  addLog(S, "TANKEN", "FUEL " + vorher + " → " + S.fuel + (r.voll ? " · voll" : ""));
+  return r;
+}
+function aufwachen(S){
+  const r = AUFWACHEN(S.fuel);
+  if(!r.wach){ addLog(S, "AUFWACHEN_NEIN", "FUEL " + S.fuel + "/100 · noch nicht voll · bleibt TANKT"); return {ok:false, why:"FUEL nicht voll"}; }
+  S.wach = true; S.ya = r;
+  addLog(S, "YA", "AUFWACHEN · YA · YA_SEIN " + r.sein.sein + " · Klein-Sein, Team-fähig");
+  return {ok:true};
+}
+function resetState(S){
+  S.zeuge.push({type:"ALT_LAUF", schritte:S.clicks.length, fuel:S.fuel, wach:S.wach, timestamp: now()});
+  S.clicks = []; S.fuel = 0; S.wach = false; S.ya = null; S.figuren = startFiguren();
+  addLog(S, "RESET", "RESET · Log bleibt · ALT bleibt ZEUGE");
+}
+function invariants(S){
+  const p = [];
+  if(!chainOk(S.clicks)) p.push("Kette nicht lückenlos");
+  if(S.fuel < 0 || S.fuel > 100) p.push("FUEL außerhalb 0–100");
+  if(S.wach && S.fuel < 100) p.push("wach ohne vollen FUEL");
+  if(S.figuren.some(f => ORDER.indexOf(f.typ) < 0)) p.push("unbekannte Figur");
+  const umwand = S.zeuge.filter(z => z.type === "ALT").length;
+  // Umwandlungen ohne ALCHEMIE gibt es nur nach einem RESET (dann steht ALT_LAUF als Zeuge)
+  if(umwand > 0 && !stepDone(S, "20") && !S.zeuge.some(z => z.type === "ALT_LAUF")) p.push("Umwandlung ohne ALCHEMIE");
+  return p;
+}
+
+// ===== Tests =====
+function normalTests(){
+  const T = []; const add = (n, ok, d) => T.push({name:n, ok:!!ok, detail:d || ""});
+  { const S = newState();
+    add("22 Schritte in fester Reihenfolge", STEPS.length === 22 && STEPS[0].n === "BLI.TZ" && STEPS[21].n === "WIR" && new Set(STEPS.map(s => s.id)).size === 22);
+    const a = clickStep(S, 0), b = clickStep(S, 1);
+    add("Kette: 1. und 2. Schritt in Reihenfolge ok", a.ok && b.ok && chainOk(S.clicks));
+    add("Doppelklick wird abgelehnt (schon getan)", clickStep(S, 1).ok === false && S.clicks.length === 2);
+    for(let i = 2; i < STEPS.length; i++) clickStep(S, i);
+    add("alle 22 Schritte ergeben lückenlose Kette", S.clicks.length === 22 && chainOk(S.clicks) && invariants(S).length === 0, invariants(S).join(";"));
+  }
+  { const S = newState();
+    add("FUEL: 4× tanken = 80, noch nicht wach", (tanken(S), tanken(S), tanken(S), tanken(S), S.fuel === 80) && aufwachen(S).ok === false && !S.wach);
+    tanken(S);
+    add("FUEL 100 → AUFWACHEN → YA", S.fuel === 100 && aufwachen(S).ok === true && S.wach && S.ya.ruf === "YA");
+    tanken(S);
+    add("FUEL überschreitet 100 nicht", S.fuel === 100);
+  }
+  { add("YA_SEIN deckelt bei 40", YA_SEIN(729).sein === 40 && YA_SEIN(12).sein === 12);
+    add("TEAM [40,40,40] = KOOP SEIN", TEAM_YA_SEIN([40,40,40]).team === true);
+  }
+  { add("Wege TURM (0,7) = 14", moves("TURM",0,7).length === 14);
+    add("Wege LÄUFER (2,7) = 7", moves("LÄUFER",2,7).length === 7);
+    add("Wege DAME (3,7) = 21", moves("DAME",3,7).length === 21);
+    add("Wege KÖNIG (4,7) = 5", moves("KÖNIG",4,7).length === 5);
+    add("Wege BAUER (1,6) = 1", moves("BAUER",1,6).length === 1);
+  }
+  { const S = newState(); for(let i = 0; i < 21; i++) clickStep(S, i);
+    const r = alchemisiere(S, "f1");
+    add("ALCHEMIE: Bauer → Läufer, ALT als ZEUGE", r.ok && S.figuren[0].typ === "LÄUFER" && S.zeuge.length === 1 && S.zeuge[0].was === "BAUER");
+    add("Invarianten nach Umwandlung ok", invariants(S).length === 0, invariants(S).join(";"));
+  }
+  { add("Nostradamus zeigt 3 → 9 → 81 → 729", reveal("19").includes("3 → 9 → 81 → 729"));
+    add("Dame zeigt HALT 40", reveal("16").includes("clamp(729) = 40"));
+  }
+  { const S = newState(); for(let i = 0; i < 5; i++) clickStep(S, i); tanken(S);
+    const n = S.log.length; resetState(S);
+    add("RESET: Zustand leer, Log wächst, ALT bleibt ZEUGE", S.clicks.length === 0 && S.fuel === 0 && S.log.length > n && S.zeuge.some(z => z.type === "ALT_LAUF" && z.schritte === 5));
+  }
+  return T;
+}
+function negativeTests(){
+  const T = []; const add = (n, ok, d) => T.push({name:n, ok:!!ok, detail:d || ""});
+  { const S = newState(); const r = clickStep(S, 2);
+    add("Schritt 3 vor 1 und 2 wird abgelehnt", r.ok === false && S.clicks.length === 0); }
+  { add("Lücke [0,2] wird als kaputte Kette erkannt", chainOk([0,2]) === false);
+    add("falsche Reihenfolge [1,0] wird erkannt", chainOk([1,0]) === false);
+    add("zu lange Kette wird erkannt", chainOk(Array.from({length:23}, (_, i) => i)) === false); }
+  { const S = newState(); S.clicks = [0,2]; add("Invarianten melden Lücke", invariants(S).some(s => s.includes("Kette"))); }
+  { const S = newState(); S.wach = true; S.fuel = 40; add("wach ohne vollen FUEL wird erkannt", invariants(S).some(s => s.includes("wach"))); }
+  { const S = newState(); S.fuel = 130; add("FUEL=130 wird erkannt", invariants(S).some(s => s.includes("FUEL"))); }
+  { const S = newState(); const r = alchemisiere(S, "f1"); add("ALCHEMIE vor Schritt 20 abgelehnt, nichts verändert", r.ok === false && S.figuren[0].typ === "BAUER" && S.zeuge.length === 0); }
+  { const S = newState(); for(let i = 0; i < 21; i++) clickStep(S, i); const r = alchemisiere(S, "f5"); add("KÖNIG lässt sich nicht umwandeln", r.ok === false && S.figuren[4].typ === "KÖNIG"); }
+  { const S = newState(); const r = alchemisiere(S, "nix"); add("unbekannte Figur abgelehnt", r.ok === false); }
+  { add("YA_SEIN(0) ist nicht allein-fähig → KEIN TEAM", TEAM_YA_SEIN([40,0,40]).team === false && TEAM_YA_SEIN([40,0,40]).art === "KEIN TEAM"); }
+  { add("fehlender Schlüssel gilt nicht als gleich", same({x:1}, {}, ["x"]) === false); }
+  { const S = newState(); add("Schritt -1 / 99 / 1.5 abgelehnt", clickStep(S,-1).ok === false && clickStep(S,99).ok === false && clickStep(S,1.5).ok === false); }
+  return T;
+}
+//LOGIC>
+
+// ===== UI =====
+let S = newState(), sel = null, letzter = null;
+const $ = id => document.getElementById(id);
+function render(){
+  const ch = $("chain"); ch.innerHTML = "";
+  STEPS.forEach((s, i) => {
+    const b = document.createElement("button");
+    const done = i < S.clicks.length, next = i === S.clicks.length;
+    b.className = "step " + (done ? "done" : next ? "next" : "");
+    b.disabled = !next;
+    const t = document.createElement("b"); t.textContent = s.id + " · " + s.ic + " " + s.n;
+    const sm = document.createElement("small"); sm.textContent = s.v + " — " + s.t;
+    b.appendChild(t); b.appendChild(sm);
+    b.addEventListener("click", () => {
+      const r = clickStep(S, i);
+      if(r.ok){ letzter = s.id; const a = reveal(s.id); $("anzeige").textContent = s.ic + " " + s.n + (a ? " · " + a : ""); }
+      render();
+    });
+    ch.appendChild(b);
+  });
+  $("fortschritt").textContent = S.clicks.length + " / " + STEPS.length + " Schritte" + (S.clicks.length === STEPS.length ? " · KETTE VOLL · HALT = ZIEL" : "");
+  $("fuelv").textContent = S.fuel; $("fuelbar").style.width = S.fuel + "%";
+  $("wach").textContent = S.wach ? "WACH · YA" : "TANKT";
+  $("wach").className = S.wach ? "ok" : "";
+  $("auf").disabled = S.fuel < 100 || S.wach;
+  $("tank").disabled = S.fuel >= 100;
+  $("yainfo").textContent = S.ya ? "YA_SEIN " + S.ya.sein.sein + " · allein-fähig · Team-fähig · alt SEIN = ZEUGE" : "";
+  const bd = $("board"); bd.innerHTML = "";
+  const mv = sel ? moves(S.figuren.find(f => f.id === sel).typ, S.figuren.find(f => f.id === sel).x, S.figuren.find(f => f.id === sel).y) : [];
+  for(let y = 0; y < 8; y++) for(let x = 0; x < 8; x++){
+    const q = document.createElement("div");
+    q.className = "sq " + ((x + y) % 2 ? "d" : "l");
+    const f = S.figuren.find(g => g.x === x && g.y === y);
+    if(f){ q.textContent = SYM[f.typ]; if(sel === f.id) q.className += " sel"; q.title = f.typ; }
+    if(mv.some(m => m[0] === x && m[1] === y)) q.className += " mv";
+    if(f) q.addEventListener("click", () => {
+      if(stepDone(S, "20")){ const r = alchemisiere(S, f.id); $("alchinfo").textContent = r.ok ? "umgewandelt · ALT bleibt ZEUGE" : r.why; sel = null; }
+      else sel = (sel === f.id) ? null : f.id;
+      render();
+    });
+    bd.appendChild(q);
+  }
+  if(!stepDone(S, "20")) $("alchinfo").textContent = sel ? "Wege von " + S.figuren.find(f => f.id === sel).typ + " (leeres Brett)" : "";
+  $("logn").textContent = S.log.length; $("zn").textContent = S.zeuge.length;
+  const lg = $("log"); lg.innerHTML = "";
+  S.log.slice(-14).reverse().forEach(l => { const d = document.createElement("div"); d.textContent = l.timestamp.slice(11, 19) + " " + l.type + " · " + l.message; lg.appendChild(d); });
+}
+$("tank").addEventListener("click", () => { tanken(S); render(); });
+$("auf").addEventListener("click", () => { aufwachen(S); render(); });
+$("reset").addEventListener("click", () => { resetState(S); sel = null; $("anzeige").textContent = "—"; render(); });
+$("exp").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({exported: now(), zeuge: S.zeuge, log: S.log}, null, 2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "an-kunft-log.json"; a.click();
+  addLog(S, "EXPORT", "Log exportiert (" + S.log.length + " Einträge)"); render();
+});
+$("prf").addEventListener("click", () => {
+  const N = normalTests(), X = negativeTests(), all = N.concat(X);
+  const bad = all.filter(t => !t.ok).length, box = $("tests"); box.innerHTML = "";
+  const h = document.createElement("div"); h.className = bad ? "bad" : "ok";
+  h.textContent = (bad ? "FAIL · " + bad + " rot" : "PASS") + " · " + N.length + " Normal + " + X.length + " Fehlschlag-Tests"; box.appendChild(h);
+  all.forEach(t => { const d = document.createElement("div"); d.className = t.ok ? "ok" : "bad"; d.textContent = (t.ok ? "✔ " : "✘ ") + t.name + (!t.ok && t.detail ? " — " + t.detail : ""); box.appendChild(d); });
+  addLog(S, "TEST", "Prüfen: " + (bad ? "FAIL " + bad : "PASS") + " (" + all.length + ")"); render();
+});
+render();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1°K → 729°K · NC SC QC COMMANDER · Mini-App</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f0c;color:#d8e8dc;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:12px}
+h1{font-size:16px;color:#ffd11a;margin:0 0 4px}
+.sub{color:#7f9a86;font-size:12px;margin-bottom:10px}
+.wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+canvas{background:#050806;border:2px solid #ffd11a;border-radius:6px;max-width:100%;height:auto}
+.panel{flex:1;min-width:280px;max-width:520px}
+.box{border:1px solid #26382b;border-radius:6px;padding:8px;margin-bottom:8px;background:#0f1612}
+.big{font-size:34px;color:#ffd11a;font-weight:bold}
+button{background:#162119;color:#d8e8dc;border:1px solid #35503b;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;margin:2px}
+button:hover:not(:disabled){border-color:#ffd11a}
+button:disabled{opacity:.4;cursor:not-allowed}
+#one{font-size:22px;padding:14px 22px;border-color:#ffd11a;color:#ffd11a}
+.bar{height:12px;border:1px solid #54e28a;border-radius:6px;overflow:hidden;margin:6px 0}
+.bar>i{display:block;height:100%;background:#54e28a;width:0}
+.role{display:flex;gap:8px}.role b{min-width:78px;color:#35e6ff}
+#log{max-height:150px;overflow:auto;font-size:12px;color:#9fb8a5}
+#tests div{font-size:12px}
+.ok{color:#54e28a}.bad{color:#ff5470}.halt{color:#ffd11a}.small{font-size:12px;color:#7f9a86}
+</style>
+</head>
+<body>
+<h1>1°K → 729°K · Mini-App</h1>
+<div class="sub">1°K = 1 Grad Klarheit · 729 = 9×9×9 · 1°K (Start) + Atom + Element + Lauf = 729°K (Alles sagbar) · HALT = ZIEL · ADD, nie DELETE</div>
+
+<div class="wrap">
+  <div>
+    <canvas id="cv" width="378" height="378"></canvas>
+    <div class="small">27 × 27 = 729 Zellen. Jede Zelle = genau 1°K. Der Atom-Punkt läuft Zeile für Zeile.</div>
+  </div>
+  <div class="panel">
+    <div class="box">
+      <div class="big"><span id="k">0</span>°K.</div>
+      <div class="bar"><i id="bar"></i></div>
+      <div id="phase" class="small"></div>
+      <button id="one">+1°K.</button>
+      <div class="small">Jeder Klick = +1°K. Leertaste geht auch.</div>
+    </div>
+
+    <div class="box">
+      <div class="role"><b>NC</b><span id="nc"></span></div>
+      <div class="role"><b>SC</b><span id="sc"></span></div>
+      <div class="role"><b>QC</b><span id="qc"></span></div>
+      <div class="role"><b>GPU</b><span id="gpu"></span></div>
+      <div class="role"><b>COMMANDER</b><span id="cmd">du</span></div>
+    </div>
+
+    <div class="box">
+      <button id="start">Start</button><button id="stopp">Stopp</button>
+      <button id="weiter">Weiter</button><button id="just">Justieren</button>
+      <div class="small">Start/Weiter: Atom läuft automatisch, je Takt genau +1°K. Justieren: Takt <span id="takt"></span> ms.</div>
+    </div>
+
+    <div class="box">
+      <button id="reset">RESET (Log bleibt, ALT bleibt ZEUGE)</button>
+      <button id="exp">JSON exportieren</button>
+      <button id="prf">Prüfen</button>
+      <div class="small">Log: <span id="logn">0</span> Einträge (nur anhängen) · Zeugen: <span id="zn">0</span></div>
+      <div id="log"></div>
+    </div>
+    <div class="box" id="tests"><div class="small">Tests noch nicht gelaufen.</div></div>
+    <div class="small">Hinweis: „GPU“ heißt hier nur Bewegung: der Atom-Punkt gleitet im Browser-Canvas. Es wird keine echte Grafikkarte gesteuert. Die Phasen-Grenzen 243 / 486 / 728 sind eine Wahl dieser Seite (729 ÷ 3), nicht aus dem Text abgeleitet.</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+//<LOGIC
+const ZIEL = 729, SIDE = 27;
+const TAKT = [500, 150, 40];
+function now(){ return new Date().toISOString(); }
+function addLog(S, type, msg){ S.log.push({timestamp: now(), type, message: msg}); }
+function newState(){ return { k:0, klick:0, auto:0, mode:"STOPP", takt:0, cmd:"—", log:[], zeuge:[] }; }
+function phase(k){
+  if(!Number.isInteger(k) || k < 0 || k > ZIEL) return "UNBEKANNT";
+  if(k === 0) return "START";
+  if(k <= 243) return "ATOM";
+  if(k <= 486) return "ELEMENT";
+  if(k <= 728) return "LAUF";
+  return "HALT";
+}
+function pos(k){ // k = 1..729 → Zelle (Schlangenlinie)
+  const i = k - 1, row = Math.floor(i / SIDE);
+  let col = i % SIDE; if(row % 2) col = SIDE - 1 - col;
+  return {x: col, y: row};
+}
+function step(S, quelle){
+  if(S.k >= ZIEL){ addLog(S, "BLOCKIERT", "HALT · LAUF BLOCKIERT · ZIEL ERREICHT (kein Schritt über 729)"); return false; }
+  S.k++;
+  if(quelle === "klick") S.klick++; else S.auto++;
+  if(S.k === ZIEL){ S.mode = "HALT"; addLog(S, "HALT", "729°K erreicht · ALLES SAGBAR · HALT = ZIEL"); }
+  else if(S.k === 1) addLog(S, "START", "1°K · Start");
+  else if(phase(S.k) !== phase(S.k - 1)) addLog(S, "PHASE", S.k + "°K · Phase " + phase(S.k));
+  return true;
+}
+function command(S, c){
+  S.cmd = c;
+  if(c === "Start"){
+    if(S.mode === "HALT") { addLog(S, "COMMANDER", "Start abgelehnt: HALT = ZIEL"); return false; }
+    S.mode = "LAUF"; addLog(S, "COMMANDER", "Start"); return true;
+  }
+  if(c === "Stopp"){
+    if(S.mode === "LAUF"){ S.mode = "STOPP"; addLog(S, "COMMANDER", "Stopp bei " + S.k + "°K"); return true; }
+    return false;
+  }
+  if(c === "Weiter"){
+    if(S.mode === "STOPP" && S.k > 0 && S.k < ZIEL){ S.mode = "LAUF"; addLog(S, "COMMANDER", "Weiter ab " + S.k + "°K"); return true; }
+    return false;
+  }
+  if(c === "Justieren"){ S.takt = (S.takt + 1) % TAKT.length; addLog(S, "COMMANDER", "Justieren · Takt " + TAKT[S.takt] + " ms"); return true; }
+  return false;
+}
+function qc(S){
+  const p = [];
+  if(typeof S.k !== "number" || typeof S.klick !== "number" || typeof S.auto !== "number")
+    return {status:"UNKNOWN", problems:["Zähler fehlen"]};
+  if(S.k < 0 || S.k > ZIEL) p.push("°K außerhalb 0–729");
+  if(S.k !== S.klick + S.auto) p.push("°K ≠ Klicks + Takte (" + S.k + " ≠ " + (S.klick + S.auto) + ")");
+  if(S.k === ZIEL && S.mode !== "HALT") p.push("729 ohne HALT");
+  if(S.mode === "HALT" && S.k !== ZIEL) p.push("HALT vor 729");
+  return {status: p.length ? "FAIL" : "PASS", problems: p};
+}
+function resetState(S){
+  if(S.k > 0) S.zeuge.push({type:"ALT_LAUF", k:S.k, klick:S.klick, auto:S.auto, timestamp: now()});
+  S.k = 0; S.klick = 0; S.auto = 0; S.mode = "STOPP"; S.cmd = "—";
+  addLog(S, "RESET", "RESET · Log bleibt · ALT bleibt ZEUGE");
+}
+
+function normalTests(){
+  const T = []; const add = (n, ok, d) => T.push({name:n, ok:!!ok, detail:d || ""});
+  add("9 × 9 × 9 = 729", 9 * 9 * 9 === ZIEL && SIDE * SIDE === ZIEL);
+  { const S = newState(); step(S, "klick");
+    add("1 Klick = genau 1°K", S.k === 1 && S.klick === 1 && S.auto === 0);
+    add("QC PASS nach 1 Klick", qc(S).status === "PASS"); }
+  { const S = newState(); let n = 0; for(let i = 0; i < 729; i++) if(step(S, "klick")) n++;
+    add("729 Klicks = 729°K, HALT", S.k === 729 && n === 729 && S.mode === "HALT" && qc(S).status === "PASS", "k=" + S.k);
+    const r = step(S, "klick");
+    add("730. Klick wird abgelehnt, bleibt 729", r === false && S.k === 729 && S.klick === 729); }
+  { const S = newState(); for(let i = 0; i < 100; i++) step(S, "klick"); for(let i = 0; i < 29; i++) step(S, "auto");
+    add("Klicks und Takte zählen zusammen (100 + 29 = 129)", S.k === 129 && S.klick === 100 && S.auto === 29 && qc(S).status === "PASS"); }
+  { const exp = {0:"START",1:"ATOM",243:"ATOM",244:"ELEMENT",486:"ELEMENT",487:"LAUF",728:"LAUF",729:"HALT"};
+    const bad = Object.keys(exp).filter(k => phase(+k) !== exp[k]);
+    add("Phasen-Grenzen 0/1/243/244/486/487/728/729", bad.length === 0, bad.join(",")); }
+  { const seen = new Set(); let inb = true;
+    for(let k = 1; k <= 729; k++){ const q = pos(k); seen.add(q.x + "," + q.y); if(q.x < 0 || q.x > 26 || q.y < 0 || q.y > 26) inb = false; }
+    add("729 Zellen, alle verschieden, alle im Feld", seen.size === 729 && inb);
+    const a = pos(27), b = pos(28);
+    add("Schlangenlinie: 27 und 28 liegen untereinander", a.x === 26 && b.x === 26 && b.y === a.y + 1); }
+  { const S = newState();
+    command(S, "Start"); add("Start → LAUF", S.mode === "LAUF");
+    command(S, "Stopp"); add("Stopp → STOPP", S.mode === "STOPP");
+    step(S, "auto"); command(S, "Weiter"); add("Weiter nach Stopp → LAUF", S.mode === "LAUF");
+    command(S, "Justieren"); add("Justieren: Takt wechselt 500 → 150", S.takt === 1 && TAKT[S.takt] === 150); }
+  { const S = newState(); for(let i = 0; i < 40; i++) step(S, "klick");
+    const n = S.log.length; resetState(S);
+    add("RESET: 0°K, Log wächst, ALT bleibt ZEUGE", S.k === 0 && S.log.length > n && S.zeuge.length === 1 && S.zeuge[0].k === 40); }
+  return T;
+}
+function negativeTests(){
+  const T = []; const add = (n, ok, d) => T.push({name:n, ok:!!ok, detail:d || ""});
+  { const S = newState(); step(S, "klick"); S.k = 5; add("kaputt: °K=5 bei 1 Schritt wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = 800; S.klick = 800; add("kaputt: °K=800 wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = -1; S.klick = -1; add("kaputt: °K=-1 wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = 729; S.klick = 729; S.mode = "LAUF"; add("kaputt: 729 ohne HALT wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); S.k = 10; S.klick = 10; S.mode = "HALT"; add("kaputt: HALT vor 729 wird erkannt", qc(S).status === "FAIL"); }
+  { const S = newState(); delete S.klick; add("fehlende Zähler = UNKNOWN, nicht FAIL und nicht PASS", qc(S).status === "UNKNOWN"); }
+  { const S = newState(); S.k = 729; S.klick = 729; S.mode = "HALT"; add("Start bei 729 abgelehnt", command(S, "Start") === false && S.mode === "HALT"); }
+  { const S = newState(); add("Weiter bei 0°K abgelehnt", command(S, "Weiter") === false && S.mode === "STOPP"); }
+  { const S = newState(); add("unbekannter Befehl abgelehnt", command(S, "Löschen") === false); }
+  { add("phase(730) und phase(-1) = UNBEKANNT", phase(730) === "UNBEKANNT" && phase(-1) === "UNBEKANNT" && phase(1.5) === "UNBEKANNT"); }
+  return T;
+}
+//LOGIC>
+
+// ===== UI =====
+let S = newState(), timer = null, gx = 0, gy = 0, gInit = false;
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), C = 14;
+const COL = {ATOM:"#35e6ff", ELEMENT:"#c77dff", LAUF:"#54e28a", HALT:"#ffd11a"};
+
+function ui(){
+  const p = phase(S.k), q = qc(S);
+  $("k").textContent = S.k;
+  $("bar").style.width = (S.k / ZIEL * 100) + "%";
+  $("phase").textContent = "Phase: " + p + " · 1°K → ATOM (bis 243) → ELEMENT (bis 486) → LAUF (bis 728) → 729°K HALT";
+  $("nc").textContent = "Ziel 729°K · noch " + (ZIEL - S.k) + " Schritte";
+  $("sc").textContent = p === "START" ? "wartet auf 1°K" : p;
+  const qe = $("qc"); qe.textContent = q.status + (q.problems.length ? " · " + q.problems.join("; ") : " · Zähler stimmen"); qe.className = q.status === "PASS" ? "ok" : q.status === "FAIL" ? "bad" : "halt";
+  $("gpu").textContent = S.k ? "Atom auf Zelle " + pos(S.k).x + "," + pos(S.k).y + " · Modus " + S.mode : "Atom ruht · Modus " + S.mode;
+  $("cmd").textContent = "du · letzter Befehl: " + S.cmd;
+  $("takt").textContent = TAKT[S.takt];
+  $("one").disabled = S.k >= ZIEL;
+  $("start").disabled = S.mode === "LAUF" || S.mode === "HALT";
+  $("stopp").disabled = S.mode !== "LAUF";
+  $("weiter").disabled = !(S.mode === "STOPP" && S.k > 0 && S.k < ZIEL);
+  $("logn").textContent = S.log.length; $("zn").textContent = S.zeuge.length;
+  const lg = $("log"); lg.innerHTML = "";
+  S.log.slice(-12).reverse().forEach(l => { const d = document.createElement("div"); d.textContent = l.timestamp.slice(11, 19) + " " + l.type + " · " + l.message; lg.appendChild(d); });
+}
+function frame(){
+  ctx.fillStyle = "#050806"; ctx.fillRect(0, 0, cv.width, cv.height);
+  for(let k = 1; k <= ZIEL; k++){
+    const q = pos(k);
+    if(k <= S.k){ ctx.fillStyle = COL[phase(k)] || "#888"; ctx.globalAlpha = 0.55; }
+    else { ctx.fillStyle = "#13201a"; ctx.globalAlpha = 1; }
+    ctx.fillRect(q.x * C + 1, q.y * C + 1, C - 2, C - 2);
+  }
+  ctx.globalAlpha = 1;
+  const t = S.k ? pos(S.k) : {x:0, y:0};
+  if(!gInit){ gx = t.x; gy = t.y; gInit = true; }
+  gx += (t.x - gx) * 0.25; gy += (t.y - gy) * 0.25;
+  if(S.k){
+    const r = C * (0.6 + 0.15 * Math.sin(Date.now() / 150));
+    ctx.fillStyle = "#ffd11a"; ctx.beginPath(); ctx.arc(gx * C + C / 2, gy * C + C / 2, r, 0, Math.PI * 2); ctx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+function tick(){
+  clearTimeout(timer);
+  if(S.mode !== "LAUF") return;
+  timer = setTimeout(() => { step(S, "auto"); ui(); tick(); }, TAKT[S.takt]);
+}
+function cmd(c){ command(S, c); ui(); tick(); }
+$("one").addEventListener("click", () => { step(S, "klick"); ui(); tick(); });
+$("start").addEventListener("click", () => cmd("Start"));
+$("stopp").addEventListener("click", () => cmd("Stopp"));
+$("weiter").addEventListener("click", () => cmd("Weiter"));
+$("just").addEventListener("click", () => cmd("Justieren"));
+document.addEventListener("keydown", e => {
+  if(e.code !== "Space" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target || {}; if(/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName || "")) return;
+  e.preventDefault(); step(S, "klick"); ui(); tick();
+});
+$("reset").addEventListener("click", () => { resetState(S); clearTimeout(timer); ui(); });
+$("exp").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({exported: now(), zeuge: S.zeuge, log: S.log}, null, 2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "nc-729k-log.json"; a.click();
+  addLog(S, "EXPORT", "Log exportiert (" + S.log.length + " Einträge)"); ui();
+});
+$("prf").addEventListener("click", () => {
+  const N = normalTests(), X = negativeTests(), all = N.concat(X);
+  const bad = all.filter(t => !t.ok).length, box = $("tests"); box.innerHTML = "";
+  const h = document.createElement("div"); h.className = bad ? "bad" : "ok";
+  h.textContent = (bad ? "FAIL · " + bad + " rot" : "PASS") + " · " + N.length + " Normal + " + X.length + " Fehlschlag-Tests"; box.appendChild(h);
+  all.forEach(t => { const d = document.createElement("div"); d.className = t.ok ? "ok" : "bad"; d.textContent = (t.ok ? "✔ " : "✘ ") + t.name + (!t.ok && t.detail ? " — " + t.detail : ""); box.appendChild(d); });
+  addLog(S, "TEST", "Prüfen: " + (bad ? "FAIL " + bad : "PASS") + " (" + all.length + ")"); ui();
+});
+ui(); frame();
+</script>
+</body>
+</html>
+
+qeust.en
