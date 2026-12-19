@@ -1,102 +1,36 @@
-// ============================================================
-// CORE · RAWATOR + AXIOM + HOLO Integration
-// IKI1UC · SYS3-6-9 · NC · RESPO · HOLO
-// ============================================================
-
-import RAWATOR_ID from "./RAWATOR.id.json" assert { type: "json" };
-import RAWATOR_GEO from "./RAWATOR.geo.json" assert { type: "json" };
+// core.js — RAWATOR + AXIOM + HOLO, Name klar, kein Doppelpunkt
+import RAWATOR_ID from "./RAWATOR.id.json" with { type:"json" };
+import RAWATOR_GEO from "./RAWATOR.geo.json" with { type:"json" };
 import { RAWATOR_LIFE } from "./rawator-life.js";
-
 import { AXIOM } from "./axiom.js";
 import { HOLO_ROOM } from "./HOLO.room.js";
 import { HOLO_ENGINE } from "./HOLO.engine.js";
+import { RESPO_ROOM } from "./RESPO.room.js";
 
-// ─────────────────────────────────────────────────────────────
-// 1. SYS-Struktur sicherstellen
-// ─────────────────────────────────────────────────────────────
-window.SYS = window.SYS || {};
-window.SYS.ROOM = window.SYS.ROOM || {};
-window.SYS.PIPE = window.SYS.PIPE || { pipe3: [], pipe6: [], pipe9: [] };
+window.SYS=window.SYS||{};
+window.SYS.ROOM=window.SYS.ROOM||{};
+window.SYS.PIPE=window.SYS.PIPE||{pipe3:[],pipe6:[],pipe9:[]};
+window.SYS.ROOM.RAWATOR={id:RAWATOR_ID,geo:RAWATOR_GEO,life:RAWATOR_LIFE,status:"active"};
 
-// ─────────────────────────────────────────────────────────────
-// 2. RAWATOR registrieren
-// ─────────────────────────────────────────────────────────────
-window.SYS.ROOM.RAWATOR = {
-    id: RAWATOR_ID,
-    geo: RAWATOR_GEO,
-    life: RAWATOR_LIFE,
-    status: "active"
+const mana=AXIOM.MANA(),aura=AXIOM.AURA(),zen=AXIOM.ZEN(),kraft=AXIOM.KRAFT();
+window.SYS.PIPE.AXIOM={mana,aura,zen,kraft};
+for(const p of ["pipe3","pipe6","pipe9"])
+  if(!window.SYS.PIPE[p].includes("RAWATOR")) window.SYS.PIPE[p].push("RAWATOR");
+
+window.SYS.ROOM.NC=window.SYS.ROOM.NC||{};
+window.SYS.ROOM.NC.RAWATOR={orbit:RAWATOR_GEO.position?.orbit??4,
+  vital:RAWATOR_LIFE.vital,holo:RAWATOR_LIFE.hologramm};
+window.SYS.ROOM.RESPO=RESPO_ROOM;
+window.SYS.ROOM.HOLO=HOLO_ROOM;
+window.SYS.PIPE.HOLO=HOLO_ENGINE;
+
+window.SYS.CALC=function(){ // ganz, nicht abgeschnitten, mana zuerst
+  const m=mana.pulse(),a=aura.resonance(),z=zen.ruhe(),k=kraft.impulse();
+  RAWATOR_LIFE.vital=(m+a+z+k)/4;
+  HOLO_ENGINE.update({vital:RAWATOR_LIFE.vital,mana:m,aura:a,zen:z,kraft:k});
+  RESPO_ROOM.uebernimm?.();
+  return {mana:m,aura:a,zen:z,kraft:k,vital:RAWATOR_LIFE.vital,
+    minister:HOLO_ROOM.frames?.length===81?"FEST":"WACKELT"};
 };
-
-console.log("CORE → RAWATOR ID + GEO registriert");
-
-// ─────────────────────────────────────────────────────────────
-// 3. AXIOM registrieren (einmalige Instanzen)
-// ─────────────────────────────────────────────────────────────
-const mana = AXIOM.MANA();
-const aura = AXIOM.AURA();
-const kraft = AXIOM.KRAFT();
-
-window.SYS.PIPE.AXIOM = { mana, aura, kraft };
-
-console.log("CORE → Axiome in Pipeline eingehängt");
-
-// ─────────────────────────────────────────────────────────────
-// 4. DeepSeek-Pipeline: RAWATOR in pipe3/pipe6/pipe9 einhängen
-// ─────────────────────────────────────────────────────────────
-window.SYS.PIPE.pipe3.push("RAWATOR");
-window.SYS.PIPE.pipe6.push("RAWATOR");
-window.SYS.PIPE.pipe9.push("RAWATOR");
-
-console.log("CORE → RAWATOR in pipe3/pipe6/pipe9 eingehängt");
-
-// ─────────────────────────────────────────────────────────────
-// 5. NC-Integration
-// ─────────────────────────────────────────────────────────────
-window.SYS.ROOM.NC = window.SYS.ROOM.NC || {};
-window.SYS.ROOM.NC.RAWATOR = {
-    orbit: RAWATOR_GEO.position?.orbit || 4,
-    vital: RAWATOR_LIFE.vital,
-    holo: RAWATOR_LIFE.hologramm
-};
-
-console.log("CORE → RAWATOR in NC-Raum eingehängt");
-
-// ─────────────────────────────────────────────────────────────
-// 6. RESPO-Integration
-// ─────────────────────────────────────────────────────────────
-window.SYS.ROOM.RESPO = window.SYS.ROOM.RESPO || {};
-window.SYS.ROOM.RESPO.RAWATOR = {
-    pulse: mana.pulse(),
-    field: aura.resonance(),
-    impact: kraft.impulse()
-};
-
-console.log("CORE → RAWATOR in RESPO-Raum eingehängt");
-
-// ─────────────────────────────────────────────────────────────
-// 7. HOLO-Integration
-// ─────────────────────────────────────────────────────────────
-window.SYS.ROOM.HOLO = HOLO_ROOM;
-window.SYS.PIPE.HOLO = HOLO_ENGINE;
-
-console.log("CORE → HOLO Engine registriert");
-
-// ─────────────────────────────────────────────────────────────
-// 8. NEUE CALC-PIPELINE (optimiert)
-// ─────────────────────────────────────────────────────────────
-window.SYS.CALC = function() {
-
-    // 1. Axiom-Pulse berechnen
-    const manaPulse = mana.pulse();
-    const auraPulse = aura.resonance();
-    const kraftPulse = kraft.impulse();
-
-    // 2. Vitalität aktualisieren
-    RAWATOR_LIFE.vital = (manaPulse + auraPulse + kraftPulse) / 3;
-
-    // 3. HOLO aktualisieren
-    HOLO_ENGINE.update({
-        vital: RAWATOR_LIFE.vital,
-window.SYS.ROOM.RESPO = RESPO_ROOM;
-console.log("CORE → RESPO Engine registriert");
+console.log("CORE, RAWATOR ID GEO AXIOM HOLO RESPO registriert");
+export const CORE=window.SYS;
