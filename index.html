@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VERKNÜPFUNGS-KARTE · Werke und Zahlen</title>
+<style>
+:root{--bg:#0b0f0c;--fg:#d8e6dc;--y:#ffd11a;--g:#54e28a;--r:#ff5470;--c:#35e6ff;--dim:#6c7d72;--line:#22302a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:14px;max-width:1000px;margin:auto}
+h1{font-size:18px;color:var(--y);margin:0 0 4px}
+.sub{color:var(--dim);margin-bottom:12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0;background:#0e1410}
+button{background:#121a15;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer;margin:2px}
+button.on{border-color:var(--y);color:var(--y)}
+svg{width:100%;height:auto;background:#0a0d0b;border-radius:8px;border:1px solid var(--line)}
+.ok{color:var(--g)}.un{color:var(--y)}.bad{color:var(--r)}.dim{color:var(--dim)}
+.edge{border-left:3px solid var(--line);padding:4px 8px;margin:4px 0}
+.edge.STEHT{border-color:var(--g)}.edge.UNKNOWN{border-color:var(--y)}
+#log{max-height:180px;overflow:auto;font-size:12px;color:var(--dim)}
+.node{cursor:pointer}
+</style>
+</head>
+<body>
+<h1>VERKNÜPFUNGS-KARTE</h1>
+<div class="sub">Werke als Knoten, Zahlen als Kanten. Jede Kante trägt ihren Beleg. STEHT = belegt, UNKNOWN = nicht belegt. UNKNOWN ist nie FAIL.</div>
+
+<div class="card" id="kopf"></div>
+<div class="card"><div id="filter"></div></div>
+<div class="card"><svg id="svg" viewBox="0 0 640 520" role="img" aria-label="Karte"></svg></div>
+<div class="card" id="detail"></div>
+<div class="card">
+  <button id="bExport">LOG ALS JSON</button>
+  <button id="bReset">RESET (Log bleibt, alter Stand wird Zeuge)</button>
+  <div id="log"></div>
+</div>
+
+<script>
+//<LOGIC
+const NODES=[
+ {id:"AUA",   name:"AUA·HALT·ZEUGE",           quelle:"gebaut"},
+ {id:"BIT",   name:"BIT BYTE · Tetris",         quelle:"gebaut"},
+ {id:"ANK",   name:"AN.KUNFT",                  quelle:"gebaut"},
+ {id:"K729",  name:"729°K Mini-App",            quelle:"gebaut"},
+ {id:"G9",    name:"grid9 · 81 Felder",         quelle:"gebaut"},
+ {id:"SAM",   name:"SAM·MIKADO + ATOM",         quelle:"gebaut"},
+ {id:"MERGE", name:"Meta-Merge 790f60ed",       quelle:"Anhang geprüft"},
+ {id:"JACK",  name:"Jackpot 615be71b",          quelle:"Anhang geprüft"},
+ {id:"LAN",   name:"000-ROOT · LAN 7f838652",   quelle:"Anhang geprüft"},
+ {id:"DACH",  name:"Dach / Tafel bce6f235",     quelle:"Anhang geprüft"},
+ {id:"KAR",   name:"Karussell b991b264",        quelle:"nur Kopfzeile gelesen"},
+ {id:"FELD",  name:"FELD 6113e9aa",             quelle:"nur Kopfzeile gelesen"}
+];
+const EDGES=[
+ {a:"ANK", b:"K729", via:"729", status:"STEHT",
+  beleg:"AN.KUNFT: Nostradamus-Kette endet bei 3^6 = 729. 729°K: Deckel bei 729."},
+ {a:"G9", b:"ANK", via:"81", status:"STEHT",
+  beleg:"grid9: 9x9 = 81 Zellen. AN.KUNFT: Kette 3,9,81,729 enthält 81 = 3^4."},
+ {a:"G9", b:"JACK", via:"41", status:"STEHT",
+  beleg:"grid9: Feld 41 = X = Mitte = HALT. Jackpot: HOME-Würfel ±40, Mitte 41."},
+ {a:"G9", b:"AUA", via:"HALT/Zeuge", status:"STEHT",
+  beleg:"Beide: HALT ist Ziel, Log append-only, RESET behält das Log."},
+ {a:"BIT", b:"AUA", via:"Zeuge", status:"STEHT",
+  beleg:"BIT BYTE: gelöschte Reihen gehen in zeuge, NEUES SPIEL behält Log und zeuge."},
+ {a:"MERGE", b:"ANK", via:"Merge", status:"STEHT",
+  beleg:"790f60ed ist Metas Zusammenführung von AN.KUNFT, 729°K und HDF-Resolver (3 Tabs)."},
+ {a:"MERGE", b:"K729", via:"Merge", status:"STEHT",
+  beleg:"790f60ed enthält 729°K als einen der drei Tabs."},
+ {a:"K729", b:"LAN", via:"27", status:"UNKNOWN",
+  beleg:"Gleiche Zahl: 27x27-Linie in 729°K, Achsen 27x/y/z/q/d/f. Beziehung nicht belegt."},
+ {a:"ANK", b:"KAR", via:"3-9-81-729", status:"UNKNOWN",
+  beleg:"Karussell nennt GROW 3, 9, 81, 729 in der Kopfzeile. Rest der Datei nicht gelesen."},
+ {a:"ANK", b:"SAM", via:"Alchemie/Atom", status:"UNKNOWN",
+  beleg:"Nur Thema: ALCHEMIE in AN.KUNFT, ATOM in SAM. Kein gemeinsamer Code belegt."},
+ {a:"SAM", b:"FELD", via:"Atom", status:"UNKNOWN",
+  beleg:"FELD heißt Atomisches Feld-Element. Bezug zu SAM nur über das Wort Atom."},
+ {a:"DACH", b:"LAN", via:"6 Achsen", status:"UNKNOWN",
+  beleg:"Konstelleria-Tafel und LAN/WAN aus Copilot-Text. Originale (see.u.md.html) fehlen."},
+ {a:"DACH", b:"JACK", via:"Mitte 41", status:"UNKNOWN",
+  beleg:"Dach liegt in D:\\9. Ob 41 dort vorkommt, ist nicht belegt."}
+];
+const FAKTEN_DEF=[
+ {text:"3^1, 3^2, 3^4, 3^6 = 3, 9, 81, 729", ist:()=>[1,2,4,6].map(n=>3**n).join(","), soll:"3,9,81,729"},
+ {text:"9 x 9 = 81",   ist:()=>9*9,   soll:81},
+ {text:"3^4 = 81",     ist:()=>3**4,  soll:81},
+ {text:"27 x 27 = 729",ist:()=>27*27, soll:729},
+ {text:"27^6 = 387.420.489", ist:()=>27**6, soll:387420489},
+ {text:"40 + 1 = 41",  ist:()=>40+1,  soll:41}
+];
+function fakten(){return FAKTEN_DEF.map(f=>({text:f.text, ok:f.ist()===f.soll}));}
+function baue(){return {nodes:NODES.map(n=>({...n})), edges:EDGES.map(e=>({...e})), fakten:fakten(), sel:null, filter:null};}
+function invariants(S){
+  const p=[]; const ids=new Set();
+  for(const n of S.nodes){ if(ids.has(n.id)) p.push("Knoten doppelt: "+n.id); ids.add(n.id); }
+  const seen=new Set();
+  for(const e of S.edges){
+    const k=[e.a,e.b].sort().join("|")+"|"+e.via;
+    if(!ids.has(e.a)||!ids.has(e.b)) p.push("Kante mit unbekanntem Knoten: "+e.a+"-"+e.b);
+    if(e.a===e.b) p.push("Kante auf sich selbst: "+e.a);
+    if(!e.via||!String(e.via).trim()) p.push("Kante ohne via: "+e.a+"-"+e.b);
+    if(!e.beleg||String(e.beleg).trim().length<10) p.push("Kante ohne Beleg: "+e.a+"-"+e.b);
+    if(e.status!=="STEHT"&&e.status!=="UNKNOWN") p.push("Status ungültig: "+e.a+"-"+e.b);
+    if(seen.has(k)) p.push("Kante doppelt: "+k); seen.add(k);
+  }
+  for(const f of S.fakten) if(!f.ok) p.push("Rechnung falsch: "+f.text);
+  return p;
+}
+function zaehle(S){
+  const probleme=invariants(S);
+  return {probleme, steht:S.edges.filter(e=>e.status==="STEHT").length, unknown:S.edges.filter(e=>e.status==="UNKNOWN").length};
+}
+function logAdd(log,type,message,t){ log.push({timestamp:t||new Date().toISOString(),type,message}); return log; }
+function reset(S,log,t){
+  const zeuge={zeit:t||new Date().toISOString(), sel:S.sel, filter:S.filter};
+  logAdd(log,"RESET","Alter Stand als Zeuge gesichert",t);
+  return {S:baue(), zeuge};
+}
+function kantenVon(S,id){return S.edges.filter(e=>e.a===id||e.b===id);}
+function normalTests(){
+  const r=[]; const t=(n,ok)=>r.push({name:n,ok:!!ok});
+  const S=baue(), z=zaehle(S);
+  t("Keine Probleme im Grundstand", z.probleme.length===0);
+  t("Knoten-IDs eindeutig", new Set(S.nodes.map(n=>n.id)).size===S.nodes.length);
+  t("Jede Kante hat Beleg und via", S.edges.every(e=>e.beleg.length>=10&&e.via));
+  t("STEHT und UNKNOWN zusammen = alle Kanten", z.steht+z.unknown===S.edges.length);
+  t("Es gibt STEHT-Kanten", z.steht>0);
+  t("Es gibt UNKNOWN-Kanten (nichts schöngerechnet)", z.unknown>0);
+  t("UNKNOWN erzeugt kein Problem", z.probleme.length===0&&z.unknown>0);
+  t("Alle Rechnungen stimmen", S.fakten.every(f=>f.ok));
+  t("27^6 = 387420489", 27**6===387420489);
+  t("kantenVon(G9) = 3", kantenVon(S,"G9").length===3);
+  const log=[]; logAdd(log,"A","x","t1"); logAdd(log,"B","y","t2");
+  const R=reset(S,log,"t3");
+  t("RESET behält Log und hängt an", log.length===3&&log[0].message==="x"&&log[2].type==="RESET");
+  t("RESET liefert Zeuge", R.zeuge.zeit==="t3");
+  t("RESET baut gültigen Stand", zaehle(R.S).probleme.length===0);
+  return r;
+}
+function negativeTests(){
+  const r=[]; const t=(n,ok)=>r.push({name:n,ok:!!ok});
+  let S=baue(); S.edges.push({a:"ANK",b:"XXX",via:"1",status:"STEHT",beleg:"erfunden erfunden"});
+  t("Unbekannter Knoten wird erkannt", invariants(S).some(x=>x.includes("unbekanntem")));
+  S=baue(); S.edges[0].beleg="";
+  t("Fehlender Beleg wird erkannt", invariants(S).some(x=>x.includes("ohne Beleg")));
+  S=baue(); S.edges[0].via="";
+  t("Fehlendes via wird erkannt", invariants(S).some(x=>x.includes("ohne via")));
+  S=baue(); S.edges[0].status="OK";
+  t("Ungültiger Status wird erkannt", invariants(S).some(x=>x.includes("Status ungültig")));
+  S=baue(); S.edges.push({...S.edges[0]});
+  t("Doppelte Kante wird erkannt", invariants(S).some(x=>x.includes("doppelt")));
+  S=baue(); S.fakten[1].ok=false;
+  t("Falsche Rechnung wird erkannt", invariants(S).some(x=>x.includes("Rechnung falsch")));
+  S=baue(); S.edges[0].b=S.edges[0].a;
+  t("Kante auf sich selbst wird erkannt", invariants(S).some(x=>x.includes("sich selbst")));
+  S=baue(); S.nodes.push({...S.nodes[0]});
+  t("Doppelter Knoten wird erkannt", invariants(S).some(x=>x.includes("Knoten doppelt")));
+  return r;
+}
+//LOGIC>
+
+let S=baue(), LOG=[], ZEUGE=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function pos(i,n){const a=-Math.PI/2+2*Math.PI*i/n;return [320+210*Math.cos(a),260+200*Math.sin(a)];}
+function zeichne(){
+  const z=zaehle(S);
+  $("kopf").innerHTML=
+   `Knoten: <b>${S.nodes.length}</b> · Kanten: <b>${S.edges.length}</b> · <span class="ok">STEHT ${z.steht}</span> · <span class="un">UNKNOWN ${z.unknown}</span> · `+
+   (z.probleme.length?`<span class="bad">FAIL ${z.probleme.length}</span>`:`<span class="ok">Prüfung: keine Probleme</span>`)+
+   (z.probleme.length?`<div class="bad">${z.probleme.map(esc).join("<br>")}</div>`:"")+
+   `<div class="dim">Rechnungen: ${S.fakten.map(f=>(f.ok?"✓ ":"✗ ")+esc(f.text)).join(" · ")}</div>`;
+  const vias=[...new Set(S.edges.map(e=>e.via))];
+  $("filter").innerHTML=`<button class="${S.filter===null?"on":""}" data-v="">alle Kanten</button>`+
+    vias.map(v=>`<button class="${S.filter===v?"on":""}" data-v="${esc(v)}">${esc(v)}</button>`).join("");
+  const idx={}; S.nodes.forEach((n,i)=>idx[n.id]=pos(i,S.nodes.length));
+  let sv="";
+  for(const e of S.edges){
+    if(S.filter!==null&&e.via!==S.filter) continue;
+    const [x1,y1]=idx[e.a],[x2,y2]=idx[e.b];
+    const hot=S.sel&&(e.a===S.sel||e.b===S.sel);
+    sv+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${e.status==="STEHT"?"#54e28a":"#ffd11a"}" stroke-width="${hot?3:1.2}" ${e.status==="UNKNOWN"?'stroke-dasharray="5 4"':""} opacity="${S.sel&&!hot?0.25:0.9}"/>`;
+    sv+=`<text x="${(x1+x2)/2}" y="${(y1+y2)/2}" fill="#6c7d72" font-size="10" text-anchor="middle">${esc(e.via)}</text>`;
+  }
+  S.nodes.forEach(n=>{
+    const [x,y]=idx[n.id], on=S.sel===n.id;
+    sv+=`<g class="node" data-id="${n.id}"><circle cx="${x}" cy="${y}" r="${on?20:15}" fill="#0e1410" stroke="${on?"#ffd11a":"#35e6ff"}" stroke-width="2"/>`+
+        `<text x="${x}" y="${y+4}" fill="#d8e6dc" font-size="10" text-anchor="middle">${esc(n.id)}</text>`+
+        `<text x="${x}" y="${y+(y>260?34:-24)}" fill="#6c7d72" font-size="10" text-anchor="middle">${esc(n.name)}</text></g>`;
+  });
+  $("svg").innerHTML=sv;
+  const es=S.sel?kantenVon(S,S.sel):S.edges.filter(e=>S.filter===null||e.via===S.filter);
+  const kopf=S.sel?`<b>${esc(S.nodes.find(n=>n.id===S.sel).name)}</b> <span class="dim">(${esc(S.nodes.find(n=>n.id===S.sel).quelle)})</span>`:`<b>Alle Kanten</b>`;
+  $("detail").innerHTML=kopf+es.map(e=>`<div class="edge ${e.status}"><span class="${e.status==="STEHT"?"ok":"un"}">${e.status}</span> ${esc(e.a)} – ${esc(e.b)} · via <b>${esc(e.via)}</b><br><span class="dim">${esc(e.beleg)}</span></div>`).join("");
+  $("log").innerHTML=LOG.slice().reverse().map(l=>`${esc(l.timestamp)} ${esc(l.type)} ${esc(l.message)}`).join("<br>");
+}
+$("svg").addEventListener("click",ev=>{
+  const g=ev.target.closest(".node"); if(!g) return;
+  S.sel=(S.sel===g.dataset.id)?null:g.dataset.id; logAdd(LOG,"WAHL",S.sel||"keine"); zeichne();
+});
+$("filter").addEventListener("click",ev=>{
+  const b=ev.target.closest("button"); if(!b) return;
+  S.filter=b.dataset.v===""?null:b.dataset.v; logAdd(LOG,"FILTER",S.filter||"alle"); zeichne();
+});
+$("bReset").addEventListener("click",()=>{const R=reset(S,LOG); ZEUGE.push(R.zeuge); S=R.S; zeichne();});
+$("bExport").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),zeuge:ZEUGE,log:LOG},null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="verknuepfungs-karte-log.json"; a.click();
+});
+logAdd(LOG,"START","Karte geladen");
+zeichne();
+</script>
+</body>
+</html>
+ Den packe ich taestor rein
