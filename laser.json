@@ -1,0 +1,12 @@
+{
+    "id": "RAWATOR-LASER-9",
+    "axis": "RAW",
+    "layer": "PUBLIC",
+    "x4": "UNKNOWN",
+    "state": "drueckend",
+    "nc": "NC.RAWATOR",
+    "stufe": "hoeher als beam",
+    "strahlen": 9,
+    "ziel": "ein Punkt",
+    "druck": "9 Strahlen auf 1 Pos"
+}
